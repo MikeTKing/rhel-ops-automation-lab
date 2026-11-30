@@ -1,0 +1,33 @@
+---
+- name: Install NFS utilities
+  ansible.builtin.dnf:
+    name: nfs-utils
+    state: present
+
+- name: Create export directory
+  ansible.builtin.file:
+    path: /srv/nfs/shared
+    state: directory
+    mode: "0775"
+
+- name: Configure exports
+  ansible.builtin.copy:
+    dest: /etc/exports.d/lab.exports
+    mode: "0644"
+    content: |
+      /srv/nfs/shared {{ lab_network }}(rw,sync,root_squash,no_subtree_check)
+  notify: Re-export NFS
+
+- name: Enable and start nfs-server
+  ansible.builtin.service:
+    name: nfs-server
+    state: started
+    enabled: true
+
+- name: Open NFS services in firewalld
+  ansible.posix.firewalld:
+    service: "{{ item }}"
+    permanent: true
+    immediate: true
+    state: enabled
+  loop: [nfs, mountd, rpc-bind]

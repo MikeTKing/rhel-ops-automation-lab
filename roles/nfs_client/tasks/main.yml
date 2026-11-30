@@ -1,0 +1,13 @@
+---
+- name: Install NFS client utilities
+  ansible.builtin.dnf:
+    name: nfs-utils
+    state: present
+
+- name: Mount shared export
+  ansible.posix.mount:
+    src: "{{ infra_ip }}:/srv/nfs/shared"
+    path: /mnt/shared
+    fstype: nfs
+    opts: "_netdev,nfsvers=4.2"
+    state: mounted

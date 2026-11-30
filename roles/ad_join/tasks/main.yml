@@ -1,0 +1,50 @@
+---
+# Joins a RHEL host to an Active Directory domain using realmd + SSSD.
+# Requires a reachable AD DC and credentials in an Ansible Vault file
+# (see docs/ad-integration.md). Not run by default.
+
+- name: Install realmd/SSSD packages
+  ansible.builtin.dnf:
+    name:
+      - realmd
+      - sssd
+      - sssd-ad
+      - adcli
+      - oddjob
+      - oddjob-mkhomedir
+      - samba-common-tools
+      - krb5-workstation
+    state: present
+
+- name: Check current realm membership
+  ansible.builtin.command: realm list --name-only
+  register: ad_join_realms
+  changed_when: false
+  failed_when: false
+
+- name: Join the domain
+  ansible.builtin.shell: |
+    set -o pipefail
+    echo '{{ ad_join_password }}' | realm join --user='{{ ad_join_user }}' '{{ ad_domain }}'
+  args:
+    executable: /bin/bash
+  no_log: true
+  when: ad_domain | lower not in ad_join_realms.stdout | lower
+  changed_when: true
+
+- name: Enable automatic home directory creation
+  ansible.builtin.command: authselect enable-feature with-mkhomedir
+  changed_when: false
+
+- name: Restrict logins to an AD group
+  ansible.builtin.command: "realm permit -g '{{ ad_login_group }}'"
+  when: ad_login_group is defined
+  changed_when: true
+
+- name: Grant sudo to AD admins group
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/ad-admins
+    mode: "0440"
+    content: "%{{ ad_admin_group | replace(' ', '\\ ') }}@{{ ad_domain }} ALL=(ALL) ALL\n"
+    validate: visudo -cf %s
+  when: ad_admin_group is defined

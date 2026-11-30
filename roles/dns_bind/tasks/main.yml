@@ -1,0 +1,46 @@
+---
+- name: Install BIND
+  ansible.builtin.dnf:
+    name: [bind, bind-utils]
+    state: present
+
+- name: Deploy named.conf
+  ansible.builtin.template:
+    src: named.conf.j2
+    dest: /etc/named.conf
+    owner: root
+    group: named
+    mode: "0640"
+    validate: /usr/sbin/named-checkconf %s
+  notify: Restart named
+
+- name: Deploy forward zone
+  ansible.builtin.template:
+    src: forward.zone.j2
+    dest: "/var/named/{{ lab_domain }}.zone"
+    owner: root
+    group: named
+    mode: "0640"
+  notify: Restart named
+
+- name: Deploy reverse zone
+  ansible.builtin.template:
+    src: reverse.zone.j2
+    dest: /var/named/56.168.192.zone
+    owner: root
+    group: named
+    mode: "0640"
+  notify: Restart named
+
+- name: Open DNS in firewalld
+  ansible.posix.firewalld:
+    service: dns
+    permanent: true
+    immediate: true
+    state: enabled
+
+- name: Enable and start named
+  ansible.builtin.service:
+    name: named
+    state: started
+    enabled: true

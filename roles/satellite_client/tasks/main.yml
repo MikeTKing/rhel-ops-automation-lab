@@ -1,0 +1,24 @@
+---
+# Registers hosts to Red Hat Satellite (or Foreman/Katello in a lab).
+# Skipped unless satellite_server and satellite_activation_key are set.
+
+- name: Skip when no Satellite is configured
+  ansible.builtin.meta: end_host
+  when: satellite_server is not defined or satellite_activation_key is not defined
+
+- name: Install katello CA consumer package
+  ansible.builtin.dnf:
+    name: "http://{{ satellite_server }}/pub/katello-ca-consumer-latest.noarch.rpm"
+    state: present
+    disable_gpg_check: true
+
+- name: Register with Satellite using activation key
+  community.general.redhat_subscription:
+    state: present
+    activationkey: "{{ satellite_activation_key }}"
+    org_id: "{{ satellite_org }}"
+
+- name: Install katello-host-tools
+  ansible.builtin.dnf:
+    name: katello-host-tools
+    state: present

@@ -1,0 +1,71 @@
+---
+# Patch workflow: snapshot state -> apply updates -> reboot if needed -> report.
+
+- name: Ensure report directory exists
+  ansible.builtin.file:
+    path: "{{ patch_report_dir }}"
+    state: directory
+    mode: "0750"
+
+- name: Record pre-patch package list
+  ansible.builtin.shell: |
+    set -o pipefail
+    rpm -qa --qf '%{NAME} %{VERSION}-%{RELEASE}\n' | sort > {{ patch_report_dir }}/pre-{{ ansible_date_time.date }}.txt
+  args:
+    executable: /bin/bash
+  changed_when: false  # noqa: command-instead-of-module
+
+- name: List pending security advisories
+  ansible.builtin.command: dnf updateinfo list security --quiet
+  register: patching_advisories
+  changed_when: false
+  failed_when: false
+
+- name: Save advisory list
+  ansible.builtin.copy:
+    content: "{{ patching_advisories.stdout }}\n"
+    dest: "{{ patch_report_dir }}/advisories-{{ ansible_date_time.date }}.txt"
+    mode: "0640"
+
+- name: Apply security updates
+  ansible.builtin.dnf:
+    name: "*"
+    state: latest  # noqa: package-latest
+    security: true
+  when: patch_security_only | bool
+  register: patching_result
+
+- name: Apply all updates
+  ansible.builtin.dnf:
+    name: "*"
+    state: latest  # noqa: package-latest
+  when: not (patch_security_only | bool)
+  register: patching_result_all
+
+- name: Check whether a reboot is required
+  ansible.builtin.command: needs-restarting -r
+  register: patching_reboot_check
+  changed_when: false
+  failed_when: false
+
+- name: Reboot if required
+  ansible.builtin.reboot:
+    reboot_timeout: "{{ patch_reboot_timeout }}"
+  when:
+    - patch_reboot_if_needed | bool
+    - patching_reboot_check.rc == 1
+
+- name: Record post-patch package list
+  ansible.builtin.shell: |
+    set -o pipefail
+    rpm -qa --qf '%{NAME} %{VERSION}-%{RELEASE}\n' | sort > {{ patch_report_dir }}/post-{{ ansible_date_time.date }}.txt
+  args:
+    executable: /bin/bash
+  changed_when: false  # noqa: command-instead-of-module
+
+- name: Write diff of changed packages
+  ansible.builtin.shell: >
+    diff {{ patch_report_dir }}/pre-{{ ansible_date_time.date }}.txt
+    {{ patch_report_dir }}/post-{{ ansible_date_time.date }}.txt
+    > {{ patch_report_dir }}/changes-{{ ansible_date_time.date }}.diff || true
+  changed_when: false

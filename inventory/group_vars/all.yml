@@ -1,0 +1,31 @@
+---
+lab_domain: lab.local
+lab_realm: LAB.LOCAL
+lab_network: 192.168.56.0/24
+lab_gateway: 192.168.56.1
+infra_ip: 192.168.56.11
+
+# --- Baseline ---
+baseline_packages:
+  - vim-enhanced
+  - git
+  - tmux
+  - bind-utils
+  - chrony
+  - rsyslog
+  - audit
+  - policycoreutils-python-utils
+baseline_timezone: America/New_York
+
+# --- Patching ---
+patch_security_only: true          # apply only security errata
+patch_reboot_if_needed: true
+patch_reboot_timeout: 600
+patch_report_dir: /var/log/patch-reports
+
+# --- Compliance ---
+# Profile IDs come from the SCAP Security Guide. Common ones:
+#   xccdf_org.ssgproject.content_profile_cis_server_l1
+#   xccdf_org.ssgproject.content_profile_stig
+oscap_profile: xccdf_org.ssgproject.content_profile_cis_server_l1
+oscap_report_dir: /var/log/oscap

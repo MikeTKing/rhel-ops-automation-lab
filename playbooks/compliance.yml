@@ -1,0 +1,6 @@
+---
+- name: Run OpenSCAP compliance scan
+  hosts: all
+  gather_facts: true
+  roles:
+    - openscap

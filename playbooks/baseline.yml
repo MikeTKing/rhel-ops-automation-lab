@@ -1,0 +1,6 @@
+---
+- name: Apply baseline configuration to all hosts
+  hosts: all
+  gather_facts: true
+  roles:
+    - baseline

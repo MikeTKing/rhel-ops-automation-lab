@@ -1,0 +1,7 @@
+---
+# Copy to inventory/ad_vars.yml and encrypt:  ansible-vault encrypt inventory/ad_vars.yml
+ad_domain: corp.example.com
+ad_join_user: svc-domainjoin
+ad_join_password: CHANGE_ME
+ad_login_group: linux-users
+ad_admin_group: linux-admins

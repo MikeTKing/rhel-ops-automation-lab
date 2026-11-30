@@ -1,0 +1,7 @@
+---
+# Requires: -e @inventory/ad_vars.yml (Ansible Vault encrypted), see docs/ad-integration.md
+- name: Join app servers to Active Directory
+  hosts: apps
+  gather_facts: true
+  roles:
+    - ad_join

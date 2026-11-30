@@ -1,0 +1,40 @@
+---
+- name: Install Samba
+  ansible.builtin.dnf:
+    name: [samba, samba-client]
+    state: present
+
+- name: Create share directory
+  ansible.builtin.file:
+    path: /srv/samba/team
+    state: directory
+    mode: "0770"
+    group: users
+
+- name: Allow Samba to share the directory (SELinux)
+  community.general.sefcontext:
+    target: "/srv/samba(/.*)?"
+    setype: samba_share_t
+    state: present
+  notify: Restore SELinux context
+
+- name: Deploy smb.conf
+  ansible.builtin.template:
+    src: smb.conf.j2
+    dest: /etc/samba/smb.conf
+    mode: "0644"
+    validate: testparm -s %s
+  notify: Restart smb
+
+- name: Open Samba in firewalld
+  ansible.posix.firewalld:
+    service: samba
+    permanent: true
+    immediate: true
+    state: enabled
+
+- name: Enable and start smb
+  ansible.builtin.service:
+    name: smb
+    state: started
+    enabled: true

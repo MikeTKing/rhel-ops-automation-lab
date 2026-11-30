@@ -1,0 +1,7 @@
+.vagrant/
+*.retry
+*.log
+inventory/ad_vars.yml
+reports/
+__pycache__/
+.vault_pass

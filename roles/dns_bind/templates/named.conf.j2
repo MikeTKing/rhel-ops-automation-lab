@@ -1,0 +1,22 @@
+// Managed by Ansible - do not edit by hand
+options {
+    listen-on port 53 { 127.0.0.1; {{ infra_ip }}; };
+    directory "/var/named";
+    allow-query { localhost; {{ lab_network }}; };
+    recursion yes;
+    allow-recursion { localhost; {{ lab_network }}; };
+    forwarders { 1.1.1.1; 8.8.8.8; };
+    dnssec-validation yes;
+};
+
+zone "{{ lab_domain }}" IN {
+    type master;
+    file "{{ lab_domain }}.zone";
+    allow-update { none; };
+};
+
+zone "56.168.192.in-addr.arpa" IN {
+    type master;
+    file "56.168.192.zone";
+    allow-update { none; };
+};

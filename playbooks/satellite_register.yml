@@ -1,0 +1,6 @@
+---
+- name: Register hosts to Satellite
+  hosts: all
+  gather_facts: true
+  roles:
+    - satellite_client

@@ -1,0 +1,16 @@
+# Managed by Ansible
+[global]
+    workgroup = LAB
+    server string = Lab File Server
+    security = user
+    map to guest = never
+    server min protocol = SMB2
+    log file = /var/log/samba/log.%m
+
+[team]
+    path = /srv/samba/team
+    read only = no
+    browseable = yes
+    valid users = @users
+    create mask = 0660
+    directory mask = 0770

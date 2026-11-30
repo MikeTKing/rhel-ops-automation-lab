@@ -1,0 +1,15 @@
+---
+- name: Core infrastructure services on infra host
+  hosts: infra_servers
+  gather_facts: true
+  roles:
+    - dns_bind
+    - dhcp_server
+    - nfs_server
+    - samba_server
+
+- name: Mount NFS share on app servers
+  hosts: apps
+  gather_facts: true
+  roles:
+    - nfs_client

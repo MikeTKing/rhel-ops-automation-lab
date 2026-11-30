@@ -1,0 +1,34 @@
+---
+# Two-wave patching. Wave 1 is a canary; wave 2 only runs if wave 1 succeeds.
+# Usage:
+#   ansible-playbook playbooks/patch.yml --check --diff     # dry run
+#   ansible-playbook playbooks/patch.yml                    # real run
+#   ansible-playbook playbooks/patch.yml -e patch_security_only=false
+
+- name: Patch wave 1 (canary)
+  hosts: patch_wave1
+  serial: 1
+  gather_facts: true
+  roles:
+    - patching
+
+- name: Validate wave 1 before continuing
+  hosts: patch_wave1
+  gather_facts: false
+  tasks:
+    - name: Confirm SSH and key services are healthy
+      ansible.builtin.service_facts:
+
+    - name: Fail the run if sshd or chronyd is down
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.services['sshd.service'].state == 'running'
+          - ansible_facts.services['chronyd.service'].state == 'running'
+        fail_msg: "Canary host unhealthy after patching - aborting wave 2."
+
+- name: Patch wave 2
+  hosts: patch_wave2
+  serial: 1
+  gather_facts: true
+  roles:
+    - patching

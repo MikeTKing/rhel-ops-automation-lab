@@ -1,0 +1,9 @@
+---
+- name: Restart smb
+  ansible.builtin.service:
+    name: smb
+    state: restarted
+
+- name: Restore SELinux context
+  ansible.builtin.command: restorecon -R /srv/samba
+  changed_when: true

@@ -1,0 +1,44 @@
+---
+- name: Install OpenSCAP tooling
+  ansible.builtin.dnf:
+    name:
+      - openscap-scanner
+      - scap-security-guide
+    state: present
+
+- name: Ensure report directory exists
+  ansible.builtin.file:
+    path: "{{ oscap_report_dir }}"
+    state: directory
+    mode: "0750"
+
+- name: Find SCAP datastream for this OS
+  ansible.builtin.find:
+    paths: /usr/share/xml/scap/ssg/content
+    patterns: "ssg-*{{ ansible_distribution_major_version }}-ds.xml"
+  register: openscap_ds
+
+- name: Fail if no datastream found
+  ansible.builtin.fail:
+    msg: "No SCAP datastream found for this OS version."
+  when: openscap_ds.files | length == 0
+
+- name: Run OpenSCAP evaluation (non-zero exit on findings is expected)
+  ansible.builtin.command: >
+    oscap xccdf eval
+    --profile {{ oscap_profile }}
+    --results {{ oscap_report_dir }}/{{ inventory_hostname }}-results.xml
+    --report {{ oscap_report_dir }}/{{ inventory_hostname }}-report.html
+    {{ openscap_ds.files[0].path }}
+  register: openscap_eval
+  changed_when: false
+  failed_when: openscap_eval.rc not in [0, 2]
+
+- name: Fetch reports to control node
+  ansible.builtin.fetch:
+    src: "{{ oscap_report_dir }}/{{ inventory_hostname }}-{{ item }}"
+    dest: "{{ playbook_dir }}/../reports/oscap/"
+    flat: true
+  loop:
+    - results.xml
+    - report.html

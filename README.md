@@ -2,6 +2,20 @@
 
 A hands-on lab that automates the day-to-day work of a Linux systems engineer: build and harden RHEL servers, patch them in waves, scan for compliance, run core network services, and document everything the way an ITSM shop would.
 
+## Results
+
+A CIS Level 1 scan before and after one round of Ansible remediation (`make harden`):
+
+| Metric | Before | After |
+|---|---|---|
+| Average compliance score | 59.3% | 67.0% |
+| High-severity failures | 12 | 4 |
+| Low-severity failures | 33 | 9 |
+
+The 4 remaining high-severity findings are the grub boot loader password on each host, left out on purpose: the VMs are throwaway and must reboot unattended. Other accepted exceptions are `/tmp` on a separate partition, rpcbind (the NFS server needs it) and the bind package on the DNS server.
+
+See [`docs/sample-reports/dashboard-after-hardening.html`](docs/sample-reports/dashboard-after-hardening.html) for the full dashboard.
+
 ## Skills demonstrated
 
 | Skill | Where |
@@ -15,6 +29,7 @@ A hands-on lab that automates the day-to-day work of a Linux systems engineer: b
 | Active Directory | `roles/ad_join`, `docs/ad-integration.md` |
 | NFS / Samba / DNS / DHCP | `roles/nfs_server`, `nfs_client`, `samba_server`, `dns_bind`, `dhcp_server` |
 | Cyber security / compliance | SSH/SELinux/auditd hardening, OpenSCAP CIS profile scans, HTML compliance dashboard |
+| Security compliance | `roles/cis_hardening`, OpenSCAP before/after scores in `docs/sample-reports/` |
 | Change management | `docs/change-management/CHG-template.md`, canary-wave patching |
 | Incident management | `roles/incident_sim` (4 break/fix scenarios), runbooks in `docs/incident-management/`, `scripts/new_incident.py` |
 | Remedy / Helix | Templates mirror ITSM ticket fields (see below) |
@@ -38,6 +53,7 @@ vagrant ssh control
 cd /vagrant
 make ping
 make baseline      # harden all hosts
+make harden        # CIS remediations from the first scan
 make services      # DNS, DHCP, NFS, Samba on infra; NFS mount on apps
 make patch-check   # dry run
 make patch         # canary wave, validate, then wave 2
@@ -64,7 +80,7 @@ To show improvement, keep the first scan as a baseline, then compare after harde
 
 ```bash
 make scan && cp -r reports/oscap reports/oscap-before     # before hardening
-# ...fix findings, rerun make baseline and make scan...
+# ...fix findings, run make harden, then rerun make scan...
 python3 scripts/build_dashboard.py reports/oscap --patch-dir reports/patch --baseline reports/oscap-before
 ```
 

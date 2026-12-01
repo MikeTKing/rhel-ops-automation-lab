@@ -69,3 +69,14 @@
     {{ patch_report_dir }}/post-{{ ansible_date_time.date }}.txt
     > {{ patch_report_dir }}/changes-{{ ansible_date_time.date }}.diff || true
   changed_when: false
+
+# Copy the advisory list and package diff back to the control node so
+# scripts/build_dashboard.py can include them (reports/patch/<host>/).
+- name: Fetch patch reports to the control node
+  ansible.builtin.fetch:
+    src: "{{ patch_report_dir }}/{{ item }}-{{ ansible_date_time.date }}.{{ 'diff' if item == 'changes' else 'txt' }}"
+    dest: "{{ playbook_dir }}/../reports/patch/{{ inventory_hostname }}/"
+    flat: true
+  loop:
+    - advisories
+    - changes

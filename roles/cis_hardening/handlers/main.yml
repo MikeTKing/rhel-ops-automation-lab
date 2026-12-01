@@ -1,0 +1,5 @@
+---
+- name: Restart sshd (cis_hardening)
+  ansible.builtin.service:
+    name: sshd
+    state: restarted

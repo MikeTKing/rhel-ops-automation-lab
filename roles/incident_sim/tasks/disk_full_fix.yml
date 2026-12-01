@@ -1,0 +1,5 @@
+---
+- name: Remove the filler file
+  ansible.builtin.file:
+    path: /var/incident-fill.img
+    state: absent

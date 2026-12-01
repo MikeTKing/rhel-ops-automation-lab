@@ -1,0 +1,25 @@
+---
+# Break/fix practice. Examples:
+#   make incident SCENARIO=disk_full      TARGET=app01
+#   make incident SCENARIO=disk_full      TARGET=app01 ACTION=fix
+#   make incident SCENARIO=selinux_denial TARGET=app02
+#   make incident SCENARIO=dns_failure    TARGET=infra
+#   make incident SCENARIO=service_down   TARGET=app01
+
+- name: Check the input before touching any host
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Require scenario and target
+      ansible.builtin.assert:
+        that:
+          - scenario is defined
+          - target is defined
+        fail_msg: "Usage: -e scenario=<disk_full|service_down|selinux_denial|dns_failure> -e target=<host>"
+
+- name: Incident simulation
+  hosts: "{{ target | default('none') }}"
+  gather_facts: true
+  roles:
+    - incident_sim

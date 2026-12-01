@@ -1,0 +1,22 @@
+---
+# Puts an invalid directive in chrony.conf, so chronyd fails to start.
+# Tip: run this on app01, then run make patch - the canary health check fails
+# and wave 2 is held back.
+- name: Back up chrony.conf
+  ansible.builtin.copy:
+    src: /etc/chrony.conf
+    dest: /etc/chrony.conf.incident-bak
+    remote_src: true
+    force: false
+    mode: preserve
+
+- name: Add an invalid directive
+  ansible.builtin.lineinfile:
+    path: /etc/chrony.conf
+    line: "this_is_not_a_valid_directive 1"
+
+- name: Restart chronyd (expected to fail)
+  ansible.builtin.service:
+    name: chronyd
+    state: restarted
+  failed_when: false

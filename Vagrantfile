@@ -49,8 +49,11 @@ Vagrant.configure("2") do |config|
       end
 
       # Control node bootstraps Ansible and an SSH key to reach the others
+      # Control node (provisioned first) creates the lab key; every other node authorizes it
       if name == "control"
         node.vm.provision "shell", path: "scripts/bootstrap_control.sh"
+      else
+        node.vm.provision "shell", path: "scripts/authorize_key.sh"
       end
     end
   end

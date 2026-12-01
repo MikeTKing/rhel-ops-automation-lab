@@ -1,0 +1,24 @@
+---
+- name: Check the backup exists
+  ansible.builtin.stat:
+    path: /etc/chrony.conf.incident-bak
+  register: incident_sim_chrony_bak
+
+- name: Restore chrony.conf
+  ansible.builtin.copy:
+    src: /etc/chrony.conf.incident-bak
+    dest: /etc/chrony.conf
+    remote_src: true
+    mode: preserve
+  when: incident_sim_chrony_bak.stat.exists
+
+- name: Remove the backup
+  ansible.builtin.file:
+    path: /etc/chrony.conf.incident-bak
+    state: absent
+
+- name: Start chronyd
+  ansible.builtin.service:
+    name: chronyd
+    state: restarted
+    enabled: true

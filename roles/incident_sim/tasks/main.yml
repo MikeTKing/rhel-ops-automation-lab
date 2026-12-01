@@ -1,0 +1,37 @@
+---
+# Break/fix scenarios for incident-response practice.
+#   inject  breaks something on purpose
+#   fix     applies the known-good fix (the "answer key" - try the runbook first)
+# Lab only: refuses to run outside the lab inventory.
+
+- name: Check the scenario and action are valid
+  ansible.builtin.assert:
+    that:
+      - scenario is defined
+      - scenario in incident_sim_scenarios
+      - incident_sim_action in incident_sim_actions
+    fail_msg: "Set -e scenario=<{{ incident_sim_scenarios | join('|') }}> and -e incident_sim_action=<inject|fix>"
+
+- name: Safety check - lab hosts only
+  ansible.builtin.assert:
+    that:
+      - lab_domain == 'lab.local'
+      - inventory_hostname in (groups['apps'] + groups['infra_servers'])
+    fail_msg: "incident_sim only runs against the lab app and infra hosts."
+
+- name: Run the selected scenario
+  ansible.builtin.include_tasks: "{{ scenario }}_{{ incident_sim_action }}.yml"
+
+- name: Tag the system log so the event shows up in journalctl
+  ansible.builtin.command: >
+    logger -t incident-sim "scenario={{ scenario }} action={{ incident_sim_action }}"
+  changed_when: false
+
+- name: Note the time in the lab journal (use it for your INC timeline)
+  ansible.builtin.lineinfile:
+    path: "{{ incident_sim_journal }}"
+    line: "{{ ansible_date_time.iso8601 }} {{ inventory_hostname }} {{ scenario }} {{ incident_sim_action }}"
+    create: true
+    mode: "0644"
+  delegate_to: localhost
+  become: false

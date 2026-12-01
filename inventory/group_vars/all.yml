@@ -12,6 +12,8 @@ baseline_packages:
   - tmux
   - bind-utils
   - chrony
+  - firewalld
+  - dnf-utils
   - rsyslog
   - audit
   - policycoreutils-python-utils

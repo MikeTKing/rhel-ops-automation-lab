@@ -1,0 +1,11 @@
+---
+# Leaves about 20 MB free on /var so logging, dnf and package installs start to fail.
+- name: Fill /var with a large file
+  ansible.builtin.shell: |
+    set -o pipefail
+    avail=$(df --output=avail -B1 /var | tail -1 | tr -d ' ')
+    fill=$((avail - 20971520))
+    if [ "$fill" -gt 0 ]; then fallocate -l "$fill" /var/incident-fill.img; fi
+  args:
+    executable: /bin/bash
+    creates: /var/incident-fill.img

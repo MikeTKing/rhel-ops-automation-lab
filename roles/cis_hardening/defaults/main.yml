@@ -1,0 +1,30 @@
+---
+# Settings applied by the cis_hardening role. Chosen from the failed-rule
+# list in the first OpenSCAP scan (CIS Server Level 1). Override in group_vars.
+cis_hardening_banner_file: /etc/issue.net
+cis_hardening_unused_filesystems:
+  - cramfs
+  - freevxfs
+  - hfs
+  - hfsplus
+  - jffs2
+cis_hardening_pwquality:
+  minlen: 14
+  minclass: 4
+  dictcheck: 1
+  maxrepeat: 3
+  maxsequence: 3
+  difok: 8
+  enforce_for_root: ""
+cis_hardening_faillock:
+  deny: 5
+  fail_interval: 900
+  unlock_time: 900
+cis_hardening_authselect_features:
+  - with-faillock
+  - without-nullok
+cis_hardening_login_defs:
+  PASS_MAX_DAYS: 365
+  PASS_MIN_DAYS: 1
+  PASS_WARN_AGE: 7
+cis_hardening_session_timeout: 900

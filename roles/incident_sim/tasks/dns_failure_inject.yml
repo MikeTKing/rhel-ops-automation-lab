@@ -1,0 +1,14 @@
+---
+# Run on the infra host (needs: make services). Stops BIND so name lookups fail.
+- name: Gather service facts
+  ansible.builtin.service_facts:
+
+- name: Check BIND is installed
+  ansible.builtin.assert:
+    that: "'named.service' in ansible_facts.services"
+    fail_msg: "named is not installed on this host. Run make services first."
+
+- name: Stop named
+  ansible.builtin.service:
+    name: named
+    state: stopped

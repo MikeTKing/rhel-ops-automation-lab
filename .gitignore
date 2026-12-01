@@ -3,5 +3,6 @@
 *.log
 inventory/ad_vars.yml
 reports/
+.keys/
 __pycache__/
 .vault_pass

@@ -1,0 +1,11 @@
+---
+incident_sim_scenarios:
+  - disk_full
+  - service_down
+  - selinux_denial
+  - dns_failure
+incident_sim_actions:
+  - inject
+  - fix
+incident_sim_action: inject
+incident_sim_journal: "{{ playbook_dir }}/../reports/incidents/journal.log"

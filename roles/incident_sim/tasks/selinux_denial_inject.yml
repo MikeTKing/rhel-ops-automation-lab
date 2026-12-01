@@ -1,0 +1,44 @@
+---
+# Web content in /srv/web carries the wrong SELinux type (default_t), so Apache is
+# denied: the service runs fine but requests return 403 Forbidden.
+- name: Install Apache
+  ansible.builtin.dnf:
+    name: httpd
+    state: present
+
+- name: Create the web root with the wrong SELinux type
+  ansible.builtin.file:
+    path: /srv/web
+    state: directory
+    mode: "0755"
+    setype: default_t
+
+- name: Add a test page
+  ansible.builtin.copy:
+    dest: /srv/web/index.html
+    content: "<h1>{{ inventory_hostname }} web test page</h1>\n"
+    mode: "0644"
+    setype: default_t
+
+- name: Point Apache at /srv/web
+  ansible.builtin.copy:
+    dest: /etc/httpd/conf.d/incident-web.conf
+    mode: "0644"
+    content: |
+      DocumentRoot "/srv/web"
+      <Directory "/srv/web">
+          Require all granted
+      </Directory>
+
+- name: Open HTTP in firewalld
+  ansible.posix.firewalld:
+    service: http
+    permanent: true
+    immediate: true
+    state: enabled
+
+- name: Start Apache
+  ansible.builtin.service:
+    name: httpd
+    state: restarted
+    enabled: true

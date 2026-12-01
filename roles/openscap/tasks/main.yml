@@ -10,7 +10,7 @@
   ansible.builtin.file:
     path: "{{ oscap_report_dir }}"
     state: directory
-    mode: "0750"
+    mode: "0755"
 
 - name: Find SCAP datastream for this OS
   ansible.builtin.find:
@@ -34,11 +34,23 @@
   changed_when: false
   failed_when: openscap_eval.rc not in [0, 2]
 
+- name: Make the reports readable by the connecting user (lab only)
+  ansible.builtin.file:
+    path: "{{ oscap_report_dir }}/{{ inventory_hostname }}-{{ item }}"
+    mode: "0644"
+  loop:
+    - results.xml
+    - report.html
+
+# Fetch without privilege escalation: with become, Ansible reads the whole file into
+# memory (base64) for every host at once, which can exhaust a small control node.
+# Without become the file is streamed instead.
 - name: Fetch reports to control node
   ansible.builtin.fetch:
     src: "{{ oscap_report_dir }}/{{ inventory_hostname }}-{{ item }}"
     dest: "{{ playbook_dir }}/../reports/oscap/"
     flat: true
+  become: false
   loop:
     - results.xml
     - report.html

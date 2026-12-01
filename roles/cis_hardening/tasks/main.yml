@@ -1,0 +1,95 @@
+---
+# Remediations for the easy wins from the first scan. Deliberately NOT done:
+#  - grub2 boot loader password (throwaway VMs, would block unattended reboots)
+#  - /tmp on a separate partition (needs repartitioning)
+#  - aging on existing accounts (could expire the vagrant user)
+#  - disabling rpcbind (infra serves NFS)
+
+- name: SSH - disallow empty passwords and show the login banner
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: "^#?{{ item.key }}\\s"
+    line: "{{ item.key }} {{ item.value }}"
+    validate: /usr/sbin/sshd -t -f %s
+  loop:
+    - { key: PermitEmptyPasswords, value: "no" }
+    - { key: Banner, value: "{{ cis_hardening_banner_file }}" }
+  notify: Restart sshd (cis_hardening)
+  tags: [ssh]
+
+- name: Read current authselect configuration
+  ansible.builtin.command: authselect current --raw
+  register: cis_hardening_authselect
+  changed_when: false
+  failed_when: cis_hardening_authselect.rc not in [0, 2]
+  tags: [pam]
+
+# rc 2 = the image has no authselect profile (PAM was never managed by it).
+# Select the 'minimal' profile (no sssd dependency) with the features we want.
+- name: Select an authselect profile with faillock on and nullok off
+  ansible.builtin.command: >-
+    authselect select minimal {{ cis_hardening_authselect_features | join(' ') }} --force
+  when: cis_hardening_authselect.rc == 2
+  changed_when: true
+  tags: [pam]
+
+- name: Enable authselect features on an existing profile
+  ansible.builtin.command: "authselect enable-feature {{ item }}"
+  loop: "{{ cis_hardening_authselect_features }}"
+  when:
+    - cis_hardening_authselect.rc == 0
+    - item not in cis_hardening_authselect.stdout
+  changed_when: true
+  tags: [pam]
+
+- name: Password quality rules
+  ansible.builtin.lineinfile:
+    path: /etc/security/pwquality.conf
+    regexp: "^#?\\s*{{ item.key }}\\b"
+    line: "{{ item.key }} = {{ item.value }}"
+  loop: "{{ cis_hardening_pwquality | dict2items }}"
+  tags: [pam]
+
+- name: Account lockout rules
+  ansible.builtin.lineinfile:
+    path: /etc/security/faillock.conf
+    regexp: "^#?\\s*{{ item.key }}\\b"
+    line: "{{ item.key }} = {{ item.value }}"
+  loop: "{{ cis_hardening_faillock | dict2items }}"
+  tags: [pam]
+
+- name: Password aging defaults for new accounts
+  ansible.builtin.lineinfile:
+    path: /etc/login.defs
+    regexp: "^#?\\s*{{ item.key }}\\s"
+    line: "{{ item.key }}\t{{ item.value }}"
+  loop: "{{ cis_hardening_login_defs | dict2items }}"
+  tags: [pam]
+
+- name: Block unused filesystem modules
+  ansible.builtin.copy:
+    dest: "/etc/modprobe.d/{{ item }}.conf"
+    mode: "0644"
+    content: |
+      install {{ item }} /bin/false
+      blacklist {{ item }}
+  loop: "{{ cis_hardening_unused_filesystems }}"
+  tags: [filesystems]
+
+- name: Log sudo commands to a file
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/90-logfile
+    mode: "0440"
+    content: |
+      Defaults logfile="/var/log/sudo.log"
+    validate: /usr/sbin/visudo -cf %s
+  tags: [sudo]
+
+- name: Interactive shell session timeout
+  ansible.builtin.copy:
+    dest: /etc/profile.d/tmout.sh
+    mode: "0644"
+    content: |
+      readonly TMOUT={{ cis_hardening_session_timeout }}
+      export TMOUT
+  tags: [session]

@@ -1,0 +1,12 @@
+---
+# Persistent fix: define the file context rule, then apply it.
+- name: Define the SELinux file context for /srv/web
+  community.general.sefcontext:
+    target: "/srv/web(/.*)?"
+    setype: httpd_sys_content_t
+    state: present
+
+- name: Apply the context
+  ansible.builtin.command: restorecon -Rv /srv/web
+  register: incident_sim_restorecon
+  changed_when: "'Relabeled' in incident_sim_restorecon.stdout"

@@ -11,12 +11,12 @@ A hands-on lab that automates the day-to-day work of a Linux systems engineer: b
 | Patching & vulnerability mgmt | `roles/patching`, `playbooks/patch.yml`, `roles/openscap`, `scripts/vuln_report.py` |
 | Red Hat Satellite | `roles/satellite_client`, `docs/satellite-notes.md` |
 | Bash scripting | `scripts/patch_report.sh`, `scripts/bootstrap_control.sh` |
-| Python scripting | `scripts/vuln_report.py` |
+| Python scripting | `scripts/vuln_report.py`, `scripts/build_dashboard.py`, `scripts/new_incident.py` |
 | Active Directory | `roles/ad_join`, `docs/ad-integration.md` |
 | NFS / Samba / DNS / DHCP | `roles/nfs_server`, `nfs_client`, `samba_server`, `dns_bind`, `dhcp_server` |
-| Cyber security / compliance | SSH/SELinux/auditd hardening, OpenSCAP CIS profile scans |
+| Cyber security / compliance | SSH/SELinux/auditd hardening, OpenSCAP CIS profile scans, HTML compliance dashboard |
 | Change management | `docs/change-management/CHG-template.md`, canary-wave patching |
-| Incident management | `docs/incident-management/` (template + runbook) |
+| Incident management | `roles/incident_sim` (4 break/fix scenarios), runbooks in `docs/incident-management/`, `scripts/new_incident.py` |
 | Remedy / Helix | Templates mirror ITSM ticket fields (see below) |
 
 ## Lab layout
@@ -43,6 +43,7 @@ make patch-check   # dry run
 make patch         # canary wave, validate, then wave 2
 make scan          # OpenSCAP CIS scan, reports land in reports/oscap/
 python3 scripts/vuln_report.py reports/oscap --csv reports/failed_rules.csv
+make dashboard     # builds reports/dashboard.html (open it in your browser on Windows/Mac)
 ```
 
 Requires about 6 GB free RAM, VirtualBox, and Vagrant. Run the DHCP role only on the isolated host-only network.
@@ -55,6 +56,34 @@ Requires about 6 GB free RAM, VirtualBox, and Vagrant. Run the DHCP role only on
 4. Run `make scan` and compare compliance scores before and after.
 5. If something breaks, follow `docs/incident-management/runbook-failed-patch.md` and fill out an INC record.
 
+## Compliance and patch dashboard
+
+`make dashboard` turns the OpenSCAP results and patch reports into one self-contained HTML page: average score, score per host, failed rules by severity, a host summary table, and a searchable list of failed rules. It supports light and dark mode and works offline, so you can attach it to a change record.
+
+To show improvement, keep the first scan as a baseline, then compare after hardening:
+
+```bash
+make scan && cp -r reports/oscap reports/oscap-before     # before hardening
+# ...fix findings, rerun make baseline and make scan...
+python3 scripts/build_dashboard.py reports/oscap --patch-dir reports/patch --baseline reports/oscap-before
+```
+
+The score is passed rules divided by passed plus failed. Advisories are the security errata that were pending when the patch run started.
+
+## Incident simulation
+
+Break the lab on purpose, diagnose it, fix it, and document it.
+
+```bash
+python3 scripts/new_incident.py --summary "Apache 403 on app01" --priority P3 --ci app01
+make incident SCENARIO=selinux_denial TARGET=app01           # break it
+make incident SCENARIO=selinux_denial TARGET=app01 ACTION=fix  # answer key, use last
+```
+
+Scenarios: `disk_full`, `service_down`, `selinux_denial`, `dns_failure`. Each has a runbook with triage steps in `docs/incident-management/scenarios/`; see `docs/incident-management/README.md` for the practice workflow. Try `service_down` on app01 and then run `make patch` to see the canary check hold back wave 2.
+
+The simulation only runs against the lab hosts and refuses anything else.
+
 ## Using Ansible Automation Platform
 
 The repo is structured so it can be imported as an AAP project: set `inventory/hosts.yml` as an inventory source, create job templates from the playbooks (`patch.yml` with a "check" survey for dry runs), and attach a credential for the vagrant user or your SSH key.
@@ -64,7 +93,7 @@ The repo is structured so it can be imported as an AAP project: set `inventory/h
 - [ ] Add Windows Server AD DC and complete the `ad_join` test
 - [ ] Foreman/Katello VM for Satellite practice
 - [ ] Molecule tests for roles
-- [ ] Ship OpenSCAP results to a dashboard
+- [ ] Track compliance scores over time (trend line in the dashboard)
 
 ## Notes
 - Lab credentials (vagrant/vagrant) and key distribution are for local use only.

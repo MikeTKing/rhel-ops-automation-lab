@@ -1,0 +1,6 @@
+---
+- name: Apply CIS remediations found by the first scan
+  hosts: all
+  gather_facts: true
+  roles:
+    - cis_hardening

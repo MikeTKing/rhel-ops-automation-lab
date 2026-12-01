@@ -16,6 +16,16 @@ The 4 remaining high-severity findings are the grub boot loader password on each
 
 See [`docs/sample-reports/dashboard-after-hardening.html`](docs/sample-reports/dashboard-after-hardening.html) for the full dashboard.
 
+### Before
+
+![Compliance dashboard before hardening: 59.3% average score, 12 high-severity failures](docs/images/dashboard-before.png)
+
+### After
+
+![Compliance dashboard after hardening: 67.0% average score, +7.7 points vs baseline, 4 high-severity failures](docs/images/dashboard-after-summary.png)
+
+![Host summary with per-host score change and the remaining high-severity finding](docs/images/dashboard-after-hosts-and-high.png)
+
 ## Skills demonstrated
 
 | Skill | Where |

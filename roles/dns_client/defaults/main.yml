@@ -1,0 +1,3 @@
+---
+# Interface on the host-only network (the one Ansible connects through).
+dns_client_interface: eth1

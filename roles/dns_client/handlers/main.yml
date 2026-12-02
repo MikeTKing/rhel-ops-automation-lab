@@ -1,0 +1,4 @@
+---
+- name: Reapply the host-only connection
+  ansible.builtin.command: "nmcli device reapply {{ dns_client_interface }}"
+  changed_when: true

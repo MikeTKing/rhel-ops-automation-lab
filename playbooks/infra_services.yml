@@ -12,4 +12,5 @@
   hosts: apps
   gather_facts: true
   roles:
+    - dns_client
     - nfs_client

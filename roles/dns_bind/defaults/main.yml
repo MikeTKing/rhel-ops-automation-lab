@@ -1,0 +1,5 @@
+---
+# Zone serial in YYYYMMDDNN form. Bump it whenever you change a DNS record.
+# A fixed value keeps the role idempotent (a timestamp changed the zone files,
+# and restarted named, on every run).
+dns_bind_zone_serial: 2026120201

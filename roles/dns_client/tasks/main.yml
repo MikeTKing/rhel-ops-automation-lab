@@ -1,0 +1,29 @@
+---
+# Make hosts use the lab DNS server (infra) first, so names like
+# app01.lab.local resolve. The NAT interface keeps its DNS as a fallback;
+# named forwards everything else to public resolvers.
+
+- name: Find the NetworkManager connection on the host-only interface
+  ansible.builtin.command: "nmcli -g GENERAL.CONNECTION device show {{ dns_client_interface }}"
+  register: dns_client_conn
+  changed_when: false
+
+- name: Make sure a connection was found
+  ansible.builtin.assert:
+    that: dns_client_conn.stdout | length > 0
+    fail_msg: "No NetworkManager connection found on {{ dns_client_interface }}"
+
+- name: Read the current DNS setting
+  ansible.builtin.command: "nmcli -g ipv4.dns connection show '{{ dns_client_conn.stdout }}'"
+  register: dns_client_current
+  changed_when: false
+
+- name: Use the lab DNS server first
+  ansible.builtin.command: >-
+    nmcli connection modify '{{ dns_client_conn.stdout }}'
+    ipv4.dns {{ infra_ip }}
+    ipv4.dns-search {{ lab_domain }}
+    ipv4.dns-priority 10
+  when: infra_ip not in dns_client_current.stdout
+  changed_when: true
+  notify: Reapply the host-only connection

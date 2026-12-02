@@ -31,6 +31,23 @@
     - { key: ClientAliveCountMax, value: "0" }
   notify: Restart sshd
 
+# On RHEL 9 the /etc/ssh/sshd_config.d/*.conf drop-ins are read before the lines
+# above and the first value wins (50-redhat.conf sets X11Forwarding yes), so the
+# hardened values also go into a drop-in that sorts first.
+- name: Harden SSH daemon (drop-in that takes precedence)
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/00-lab-hardening.conf
+    owner: root
+    group: root
+    mode: "0600"
+    content: |
+      PermitRootLogin no
+      X11Forwarding no
+      MaxAuthTries 4
+      ClientAliveInterval 300
+      ClientAliveCountMax 0
+  notify: Restart sshd
+
 - name: Ensure firewalld is running
   ansible.builtin.service:
     name: firewalld

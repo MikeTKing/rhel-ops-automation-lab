@@ -16,7 +16,7 @@ A CIS Level 1 scan before and after one round of Ansible remediation (`make hard
 
 The 4 remaining high-severity findings are the grub boot loader password on each host, left out on purpose: the VMs are throwaway and must reboot unattended. Other accepted exceptions are `/tmp` on a separate partition, rpcbind (the NFS server needs it) and the bind package on the DNS server.
 
-See [`docs/sample-reports/dashboard-after-hardening.html`](docs/sample-reports/dashboard-after-hardening.html) for the full dashboard.
+For the full interactive dashboard, download [`dashboard-after-hardening.html`](docs/sample-reports/dashboard-after-hardening.html) (use the download button on the file page) and open it in a browser. It's a single self-contained file.
 
 ### Before
 

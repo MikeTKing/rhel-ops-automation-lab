@@ -28,9 +28,7 @@ For the full interactive dashboard, download [`dashboard-after-hardening.html`](
 
 ![Host summary with per-host score change and the remaining high-severity finding](docs/images/dashboard-after-hosts-and-high.png)
 
-![Baseline host summary before hardening](docs/images/dashboard-before-host-summary.png)
 
-![Remaining low-severity findings, all accepted exceptions](docs/images/dashboard-after-low-findings.png)
 
 ## Skills demonstrated
 

@@ -2,6 +2,8 @@
 
 A hands-on lab that automates the day-to-day work of a Linux systems engineer: build and harden RHEL servers, patch them in waves, scan for compliance, run core network services, and document everything the way an ITSM shop would.
 
+Practiced so far: [INC-2026-001](docs/incident-management/records/INC-2026-001.md) (SELinux label causing Apache 403) and [INC-2026-002](docs/incident-management/records/INC-2026-002.md) (named stopped, internal DNS down).
+
 ## Results
 
 A CIS Level 1 scan before and after one round of Ansible remediation (`make harden`):
